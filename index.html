@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Classifier - AutoU Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(45deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            margin-bottom: 40px;
+        }
+
+        .upload-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f3f4f6;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: #f3f4f6;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .file-upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9fafb;
+        }
+
+        .file-upload-area:hover {
+            border-color: #4f46e5;
+            background: #f3f4f6;
+        }
+
+        .file-upload-area.drag-over {
+            border-color: #4f46e5;
+            background: #eef2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #9ca3af;
+            margin-bottom: 15px;
+        }
+
+        .textarea-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 20px;
+            border: 2px solid #d1d5db;
+            border-radius: 15px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .textarea-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .process-btn {
+            background: linear-gradient(45deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px auto;
+            min-width: 200px;
+            justify-content: center;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+
+        .process-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #4f46e5;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .classification-badge {
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .classification-badge.produtivo {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .classification-badge.improdutivo {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .confidence-score {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .response-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .response-header {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .response-text {
+            color: #6b7280;
+            line-height: 1.6;
+            font-size: 15px;
+            white-space: pre-line;
+        }
+
+        .file-info {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .examples-section {
+            margin-top: 40px;
+            padding: 30px;
+            background: #f8fafc;
+            border-radius: 15px;
+        }
+
+        .examples-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #374151;
+        }
+
+        .example-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+
+        .example-item:hover {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .example-category {
+            font-weight: 600;
+            color: #4f46e5;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .example-text {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Email Classifier</h1>
+            <p>Classificação inteligente de emails com IA</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <div class="upload-tabs">
+                    <button class="tab-button active" data-tab="text">✏️ Inserir Texto</button>
+                    <button class="tab-button" data-tab="file">📁 Upload Arquivo</button>
+                </div>
+
+                <div class="tab-content active" id="text-tab">
+                    <textarea 
+                        class="textarea-input" 
+                        id="email-text" 
+                        placeholder="Cole aqui o conteúdo do email que você deseja classificar...&#10;&#10;Exemplo:&#10;Olá equipe,&#10;&#10;Gostaria de verificar o status da minha solicitação de empréstimo protocolo #12345. Já faz duas semanas desde que enviei a documentação e ainda não recebi retorno.&#10;&#10;Atenciosamente,&#10;João Silva"
+                    ></textarea>
+                </div>
+
+                <div class="tab-content" id="file-tab">
+                    <div class="file-upload-area" id="file-upload">
+                        <div class="upload-icon">📁</div>
+                        <h3>Arraste e solte seu arquivo aqui</h3>
+                        <p>ou clique para selecionar</p>
+                        <small>Formatos suportados: .txt, .pdf</small>
+                        <input type="file" id="file-input" accept=".txt,.pdf" style="display: none;">
+                    </div>
+                    <div class="file-info" id="file-info">
+                        <strong>Arquivo selecionado:</strong> <span id="file-name"></span>
+                    </div>
+                </div>
+
+                <button class="process-btn" id="process-btn">
+                    <span>🚀 Classificar Email</span>
+                </button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analisando email com IA...</p>
+            </div>
+
+            <div class="error-message" id="error-message"></div>
+
+            <div class="results" id="results">
+                <div class="result-card">
+                    <div class="result-header">
+                        <h3>📊 Classificação</h3>
+                        <span class="classification-badge" id="classification-badge"></span>
+                        <span class="confidence-score" id="confidence-score"></span>
+                    </div>
+                    
+                    <div class="response-section">
+                        <div class="response-header">
+                            💬 Resposta Sugerida
+                        </div>
+                        <div class="response-text" id="suggested-response"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="examples-section">
+                <h3 class="examples-title">💡 Exemplos para Testar</h3>
+                
+                <div class="example-item" data-example="produtivo1">
+                    <div class="example-category">PRODUTIVO - Solicitação de Status</div>
+                    <div class="example-text">Olá, gostaria de saber sobre o andamento da minha solicitação de cartão de crédito protocolo #45678...</div>
+                </div>
+                
+                <div class="example-item" data-example="produtivo2">
+                    <div class="example-category">PRODUTIVO - Problema Técnico</div>
+                    <div class="example-text">Estou com dificuldades para acessar minha conta no internet banking. O sistema apresenta erro 403...</div>
+                </div>
+                
+                <div class="example-item" data-example="improdutivo1">
+                    <div class="example-category">IMPRODUTIVO - Agradecimento</div>
+                    <div class="example-text">Muito obrigado pelo excelente atendimento que recebi na agência hoje. Vocês são fantásticos!</div>
+                </div>
+                
+                <div class="example-item" data-example="improdutivo2">
+                    <div class="example-category">IMPRODUTIVO - Felicitação</div>
+                    <div class="example-text">Desejo a todos da equipe um Feliz Natal e um próspero Ano Novo! Que 2024 seja repleto de sucessos.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração da API
+        const API_BASE_URL = 'http://localhost:5000';
+
+        // Dados dos exemplos
+        const examples = {
+            produtivo1: `Prezados,
+
+Espero que estejam bem. Venho por meio deste email solicitar informações sobre o andamento da minha solicitação de cartão de crédito, protocolo #45678, enviada há aproximadamente 15 dias.
+
+Até o momento não recebi nenhum retorno sobre a análise e gostaria de saber se há algum documento pendente ou se preciso comparecer à agência.
+
+Agradeço a atenção e aguardo retorno.
+
+Atenciosamente,
+Maria Santos
+CPF: 123.456.789-00`,
+
+            produtivo2: `Bom dia,
+
+Estou enfrentando problemas para acessar minha conta no internet banking desde ontem. Quando tento fazer login, o sistema apresenta erro 403 e não permite o acesso.
+
+Já tentei:
+- Limpar cache do navegador
+- Usar navegador diferente
+- Resetar senha
+
+O problema persiste. Poderiam me ajudar a resolver esta questão urgentemente? Preciso fazer algumas transferências importantes.
+
+Dados da conta: Agência 1234, Conta 56789-0
+
+Aguardo retorno,
+Carlos Oliveira`,
+
+            improdutivo1: `Olá pessoal da equipe!
+
+Venho através deste email expressar minha gratidão pelo excelente atendimento que recebi na agência da Rua das Flores hoje pela manhã.
+
+A funcionária Ana foi extremamente atenciosa, paciente e me ajudou com todas as dúvidas sobre os novos produtos de investimento. O profissionalismo e cordialidade dela realmente fizeram a diferença na minha experiência como cliente.
+
+Parabéns pela equipe dedicada que vocês têm!
+
+Com admiração,
+Roberto Silva`,
+
+            improdutivo2: `Prezados colegas e parceiros,
+
+Com o final do ano se aproximando, gostaria de aproveitar este momento para desejar a todos um Feliz Natal repleto de alegria, paz e união familiar.
+
+Que o ano de 2024 seja próspero para todos nós, cheio de novas oportunidades, conquistas e muitas realizações pessoais e profissionais.
+
+Obrigado por fazerem parte desta jornada e por tornarem nosso ambiente de trabalho ainda melhor.
+
+Feliz Natal e Próspero Ano Novo!
+
+Abraços,
+Fernanda Costa`
+        };
+
+        // Gerenciamento de abas
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove active de todos
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Adiciona active no clicado
+                button.classList.add('active');
+                document.getElementById(button.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Upload de arquivo
+        const fileUploadArea = document.getElementById('file-upload');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+
+        fileUploadArea.addEventListener('click', () => fileInput.click());
+
+        fileUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.add('drag-over');
+        });
+
+        fileUploadArea.addEventListener('dragleave', () => {
+            fileUploadArea.classList.remove('drag-over');
+        });
+
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (file.type === 'text/plain' || file.type === 'application/pdf') {
+                fileName.textContent = file.name;
+                fileInfo.style.display = 'block';
+            } else {
+                showError('Por favor, selecione um arquivo .txt ou .pdf');
+            }
+        }
+
+        // Exemplos clicáveis
+        document.querySelectorAll('.example-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const exampleKey = item.dataset.example;
+                const exampleText = examples[exampleKey];
+                
+                // Muda para a aba de texto
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                document.querySelector('[data-tab="text"]').classList.add('active');
+                document.getElementById('text-tab').classList.add('active');
+                
+                // Preenche o texto
+                document.getElementById('email-text').value = exampleText;
+                
+                // Scroll para o topo
+                document.querySelector('.container').scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Processamento principal
+        document.getElementById('process-btn').addEventListener('click', processEmail);
+
+        async function processEmail() {
+            const activeTab = document.querySelector('.tab-content.active').id;
+            let emailContent = '';
+
+            // Limpar mensagens de erro anteriores
+            hideError();
+            hideResults();
+
+            if (activeTab === 'text-tab') {
+                emailContent = document.getElementById('email-text').value.trim();
+                if (!emailContent) {
+                    showError('Por favor, insira o conteúdo do email.');
+                    return;
+                }
+                
+                // Classificar via texto
+                await classifyText(emailContent);
+                
+            } else {
+                // Classificar via arquivo
+                const fileInput = document.getElementById('file-input');
+                if (!fileInput.files.length) {
+                    showError('Por favor, selecione um arquivo.');
+                    return;
+                }
+                
+                await classifyFile(fileInput.files[0]);
+            }
+        }
+
+        async function classifyText(emailContent) {
+            try {
+                showLoading();
+                
+                const response = await fetch(`${API_BASE_URL}/classify`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email_content: emailContent
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+
+                const result = await response.json();
+                displayResults(result);
+
+            } catch (error) {
+                console.error('Erro na classificação:', error);
+                showError('Erro ao processar o email. Verifique se o servidor está rodando.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function classifyFile(file) {
+            try {
+                showLoading();
+                
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(`${API_BASE_URL}/classify-file`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+
+                const result = await response.json();
+                displayResults(result);
+
+            } catch (error) {
+                console.error('Erro na classificação de arquivo:', error);
+                showError('Erro ao processar o arquivo. Verifique se o servidor está rodando.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displayResults(result) {
+            const badge = document.getElementById('classification-badge');
+            const confidence = document.getElementById('confidence-score');
+            const response = document.getElementById('suggested-response');
+            
+            badge.textContent = result.classification.toUpperCase();
+            badge.className = `classification-badge ${result.classification}`;
+            
+            confidence.textContent = `${result.confidence}% de confiança`;
+            response.textContent = result.suggested_response;
+            
+            showResults();
+        }
+
+        function showLoading() {
+            document.getElementById('process-btn').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('process-btn').disabled = false;
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResults() {
+            document.getElementById('results').style.display = 'block';
+            // Scroll para os resultados
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideResults() {
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
